@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex flex-col items-center justify-center min-h-[70vh]">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-2xl w-full border border-gray-200">
+        
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ course.code }} Attendance</h1>
+        <p class="text-xl text-gray-600 mb-6">{{ course.name }}</p>
+        
+        <div class="relative inline-block group">
+            <div id="qr-container" class="border-4 border-gray-800 rounded-lg p-2 bg-white">
+                <!-- QR Image injected via JS -->
+                <div class="w-64 h-64 flex items-center justify-center bg-gray-100 text-gray-400">
+                    Loading QR...
+                </div>
+            </div>
+            <div class="absolute -bottom-8 left-0 right-0 text-center text-sm text-gray-500">
+                Refreshes automatically every 10s
+            </div>
+        </div>
+
+        <div class="mt-10 p-4 bg-blue-50 rounded-lg border border-blue-100">
+            <h3 class="font-bold text-blue-800 mb-2"><i class="fa-solid fa-circle-info mr-2"></i>Instructions</h3>
+            <ol class="text-left text-blue-700 space-y-2 list-decimal list-inside">
+                <li>Connect to the internet.</li>
+                <li>Ensure you are inside the classroom.</li>
+                <li>Open the Student Scanner and scan this code.</li>
+            </ol>
+        </div>
+    </div>
+</div>
+
+<script>
+    const courseId = "{{ course.id }}";
+    
+    function fetchQR() {
+        fetch(`/api/get_qr/${courseId}`)
+            .then(response => {
+                if(response.status === 401) window.location.href = "/login";
+                return response.json();
+            })
+            .then(data => {
+                if(data.qr_image) {
+                    document.getElementById('qr-container').innerHTML = 
+                        `<img src="${data.qr_image}" class="w-72 h-72 object-contain" />`;
+                }
+            })
+            .catch(err => console.error(err));
+    }
+
+    // Fetch immediately, then every 10 seconds
+    fetchQR();
+    setInterval(fetchQR, 10000); 
+</script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-8">
+    <h2 class="text-2xl font-bold text-gray-800">Your Courses</h2>
+    <p class="text-gray-600">Select a course to start an attendance session.</p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for course in courses %}
+    <div class="bg-white rounded-lg shadow-lg hover:shadow-xl transition duration-300 overflow-hidden border border-gray-200">
+        <div class="bg-blue-600 h-2"></div>
+        <div class="p-6">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="text-xl font-bold text-gray-900">{{ course.code }}</h3>
+                    <p class="text-gray-600 text-sm">{{ course.name }}</p>
+                </div>
+                <div class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">
+                    Active
+                </div>
+            </div>
+            
+            <div class="mb-6 text-sm text-gray-500">
+                <p><i class="fa-solid fa-map-pin mr-1"></i> Lat: {{ course.latitude }}</p>
+                <p><i class="fa-solid fa-map-pin mr-1"></i> Lon: {{ course.longitude }}</p>
+            </div>
+
+            <a href="{{ url_for('classroom', course_id=course.id) }}" class="block w-full text-center bg-gray-900 text-white py-2 rounded hover:bg-gray-800 transition">
+                <i class="fa-solid fa-qrcode mr-2"></i> Launch Session
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-span-3 text-center py-10 text-gray-500">
+        <i class="fa-solid fa-folder-open text-4xl mb-3"></i>
+        <p>No courses assigned to you yet.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

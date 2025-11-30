@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HTML5-QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col items-center p-4">
+
+    <div class="w-full max-w-md mt-6">
+        <h1 class="text-2xl font-bold text-center mb-6 text-blue-400">
+            <i class="fa-solid fa-camera mr-2"></i> Attendance Scanner
+        </h1>
+
+        <!-- Step 1: ID Input -->
+        <div id="step-id" class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
+            <label class="block text-sm font-medium text-gray-300 mb-2">Enter Student ID</label>
+            <input type="text" id="studentId" placeholder="e.g. STD-2023-001" 
+                   class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 transition mb-4">
+            <button onclick="startScanner()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition">
+                Next <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+
+        <!-- Step 2: Camera & Status -->
+        <div id="step-scan" class="hidden">
+            <div class="bg-gray-800 rounded-xl overflow-hidden shadow-lg border border-gray-700">
+                <div id="reader" class="w-full"></div>
+            </div>
+            
+            <!-- Status Messages -->
+            <div id="status-card" class="mt-4 p-4 rounded-lg hidden text-center">
+                <i id="status-icon" class="text-3xl mb-2 block"></i>
+                <h3 id="status-title" class="font-bold text-lg"></h3>
+                <p id="status-msg" class="text-sm opacity-90"></p>
+                <button onclick="location.reload()" class="mt-3 text-sm underline opacity-75">Scan Again</button>
+            </div>
+        </div>
+        
+        <div class="mt-8 text-center text-gray-500 text-xs">
+            <p>Location access is required to verify your attendance.</p>
+        </div>
+    </div>
+
+    <script>
+        let html5QrcodeScanner;
+
+        function startScanner() {
+            const sid = document.getElementById('studentId').value;
+            if(!sid) { alert("Please enter your Student ID"); return; }
+
+            document.getElementById('step-id').classList.add('hidden');
+            document.getElementById('step-scan').classList.remove('hidden');
+
+            // Initialize Scanner
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "reader", { fps: 10, qrbox: 250, aspectRatio: 1.0 });
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            html5QrcodeScanner.clear(); // Stop scanning
+            showStatus('loading', 'Verifying Location', 'Please wait while we check your GPS coordinates...');
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => sendData(decodedText, position),
+                    (error) => showStatus('error', 'Location Error', 'We could not get your location. Ensure GPS is on and permissions allowed.')
+                );
+            } else {
+                showStatus('error', 'Browser Error', 'Geolocation is not supported by this browser.');
+            }
+        }
+
+        function onScanFailure(error) {
+            // handle scan failure, usually better to ignore and keep scanning.
+            // console.warn(`Code scan error = ${error}`);
+        }
+
+function sendData(token, position) {
+            const sid = document.getElementById('studentId').value;
+            
+            // We removed the 'device_id' logic entirely. 
+            // We rely on the server grabbing the IP address automatically.
+
+            fetch('/api/mark_attendance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    token: token,
+                    lat: position.coords.latitude,
+                    lon: position.coords.longitude,
+                    student_id: sid
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    showStatus('success', 'Attendance Marked!', data.message);
+                    
+                    // Optional: Clear the input so another student can use the device immediately
+                    document.getElementById('studentId').value = "";
+                    
+                    // Show a button to reset scanner for next student
+                    document.getElementById('step-scan').insertAdjacentHTML('beforeend', 
+                        '<button onclick="location.reload()" class="mt-4 bg-gray-700 p-2 rounded text-sm w-full">Scan Another Student</button>'
+                    );
+
+                } else {
+                    showStatus('error', 'Attendance Failed', data.message);
+                }
+            })
+            .catch(err => {
+                showStatus('error', 'Network Error', 'Could not connect to server.');
+            });
+        }
+
+        function showStatus(type, title, msg) {
+            const card = document.getElementById('status-card');
+            const icon = document.getElementById('status-icon');
+            const titleEl = document.getElementById('status-title');
+            const msgEl = document.getElementById('status-msg');
+
+            card.classList.remove('hidden', 'bg-red-600', 'bg-green-600', 'bg-blue-600');
+
+            if(type === 'success') {
+                card.classList.add('bg-green-600');
+                icon.className = 'fa-solid fa-check-circle';
+            } else if (type === 'error') {
+                card.classList.add('bg-red-600');
+                icon.className = 'fa-solid fa-triangle-exclamation';
+            } else {
+                card.classList.add('bg-blue-600');
+                icon.className = 'fa-solid fa-spinner fa-spin';
+            }
+
+            titleEl.innerText = title;
+            msgEl.innerText = msg;
+        }
+    </script>
+</body>
+</html>
